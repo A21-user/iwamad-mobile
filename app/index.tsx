@@ -1,5 +1,5 @@
 
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -26,6 +26,16 @@ export default function HomeScreen() {
           <Text style={styles.buttonText}>Events</Text>
         </Pressable>
       </Link>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.accountButton,
+          pressed && styles.pressed,
+        ]}
+        onPress={() => router.push('/account')}
+      >
+        <Text style={styles.buttonText}>Account</Text>
+      </Pressable>
 
       <StatusBar style="auto" />
     </View>
@@ -61,6 +71,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 8,
     marginTop: 20,
+  },
+  accountButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    minHeight: 48,
+    borderRadius: 8,
+    marginTop: 12,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   buttonText: {
     color: '#fff',

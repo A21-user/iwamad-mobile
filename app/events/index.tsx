@@ -1,43 +1,91 @@
 
-import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { router } from 'expo-router';
+import EventRow from '../../src/components/EventRow';
+import { useEvents } from '../../src/hooks/useEvents';
+import { useSavedIds } from '../../src/hooks/useSavedIds';
 
-export default function HomeScreen() {
-  const [likes, setLikes] = useState(0);
+export default function EventsScreen() {
+  const { savedIds, toggleSaved } = useSavedIds();
+  const [search, setSearch] = useState('');
+
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+  } = useEvents();
+
+  if (isPending) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+        <Text style={styles.message}>Loading events</Text>
+      </View>
+    );
+  }
+
+  if (isError) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.message}>Could not load events</Text>
+        <Text style={styles.errorMessage}>{error.message}</Text>
+
+        <Pressable
+          style={styles.button}
+          onPress={() => refetch()}
+        >
+          <Text style={styles.buttonText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const filteredEvents = data.filter((event) =>
+    event.title.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Hello, World!</Text>
-      <Text style={styles.name}>Arina Bakyt</Text>
+      <Text style={styles.instructions}>
+        Swipe or long-press an event to save it. Saved: {savedIds.length}
+      </Text>
 
-      <Pressable
-        style={styles.button}
-        onPress={() => setLikes(likes + 1)}
-      >
-        <Text style={styles.buttonText}>Like</Text>
-      </Pressable>
+      <TextInput
+        style={styles.search}
+        placeholder="Search events"
+        value={search}
+        onChangeText={setSearch}
+      />
 
-      <Text style={styles.likes}>Likes: {likes}</Text>
-
-      <Link href="/events" asChild>
-        <Pressable style={styles.eventsButton}>
-          <Text style={styles.buttonText}>Events</Text>
-        </Pressable>
-      </Link>
-
-      <Pressable
-        style={({ pressed }) => [
-          styles.accountButton,
-          pressed && styles.pressed,
-        ]}
-        onPress={() => router.push('/account')}
-      >
-        <Text style={styles.buttonText}>Account</Text>
-      </Pressable>
-
-      <StatusBar style="auto" />
+      <FlatList
+        data={filteredEvents}
+        keyExtractor={(event) => String(event.id)}
+        renderItem={({ item }) => (
+          <EventRow
+            event={item}
+            saved={savedIds.includes(item.id)}
+            onPress={() => router.push(`/events/${item.id}`)}
+            onToggleSaved={() => toggleSaved(item.id)}
+          />
+        )}
+        refreshing={isRefetching}
+        onRefresh={() => refetch()}
+        ListEmptyComponent={
+          <Text style={styles.empty}>No events match.</Text>
+        }
+      />
     </View>
   );
 }
@@ -46,50 +94,53 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-    alignItems: 'center',
+    padding: 16,
+  },
+  center: {
+    flex: 1,
+    backgroundColor: '#fff',
     justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+  message: {
+    fontSize: 18,
+    marginTop: 12,
     marginBottom: 12,
+    textAlign: 'center',
   },
-  name: {
-    fontSize: 20,
-    marginBottom: 24,
+  errorMessage: {
+    fontSize: 15,
+    color: '#dc2626',
+    marginBottom: 20,
+    textAlign: 'center',
   },
   button: {
     backgroundColor: '#2563eb',
     paddingVertical: 12,
-    paddingHorizontal: 32,
+    paddingHorizontal: 24,
     borderRadius: 8,
-    marginBottom: 16,
-  },
-  eventsButton: {
-    backgroundColor: '#16a34a',
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 8,
-    marginTop: 20,
-  },
-  accountButton: {
-    backgroundColor: '#2563eb',
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    minHeight: 48,
-    borderRadius: 8,
-    marginTop: 12,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   buttonText: {
     color: '#fff',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
-    textAlign: 'center',
   },
-  likes: {
-    fontSize: 20,
+  instructions: {
+    fontSize: 15,
+    marginBottom: 14,
+  },
+  search: {
+    borderWidth: 1,
+    borderColor: '#94a3b8',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    marginBottom: 16,
+  },
+  empty: {
+    textAlign: 'center',
+    marginTop: 24,
+    fontSize: 16,
   },
 });

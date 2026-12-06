@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import {
   Pressable,
   StyleSheet,
@@ -9,6 +11,7 @@ import {
 import { useChat } from '../hooks/useChat';
 import { sendMessage } from '../lib/chat';
 import { askNotificationPermission } from '../lib/notifications';
+import { useAuth } from '../context/AuthContext';
 
 type Props = {
   eventId: number;
@@ -22,7 +25,9 @@ export default function ChatPanel({
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
+
   const { messages, status } = useChat(eventId, eventTitle);
+  const { user } = useAuth();
 
   useEffect(() => {
     askNotificationPermission();
@@ -31,7 +36,7 @@ export default function ChatPanel({
   async function handleSend() {
     const trimmed = text.trim();
 
-    if (!trimmed || sending) return;
+    if (!user || !trimmed || sending) return;
 
     setSending(true);
     setSendError(false);
@@ -50,24 +55,41 @@ export default function ChatPanel({
     <View style={styles.container}>
       <Text style={styles.heading}>Live chat</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Write a message"
-        value={text}
-        onChangeText={setText}
-        maxLength={200}
-      />
+      {user ? (
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Write a message"
+            value={text}
+            onChangeText={setText}
+            maxLength={200}
+          />
 
-      <Pressable
-        onPress={handleSend}
-        disabled={!text.trim() || sending}
-        style={[
-          styles.button,
-          (!text.trim() || sending) && styles.disabled,
-        ]}
-      >
-        <Text style={styles.buttonText}>Send</Text>
-      </Pressable>
+          <Pressable
+            onPress={handleSend}
+            disabled={!text.trim() || sending}
+            style={({ pressed }) => [
+              styles.button,
+              (!text.trim() || sending) && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.buttonText}>Send</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Pressable
+          onPress={() => router.push('/login')}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.buttonText}>
+            Sign in to chat
+          </Text>
+        </Pressable>
+      )}
 
       {status === 'connecting' && (
         <Text style={styles.status}>Connecting</Text>
@@ -129,6 +151,9 @@ const styles = StyleSheet.create({
   },
   disabled: {
     backgroundColor: '#94a3b8',
+  },
+  pressed: {
+    opacity: 0.6,
   },
   buttonText: {
     color: '#fff',
