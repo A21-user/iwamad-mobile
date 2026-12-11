@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local env files
+.env
+
+# the build is made by GitHub Actions, never committed
+docs/
